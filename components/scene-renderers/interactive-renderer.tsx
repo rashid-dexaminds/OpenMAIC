@@ -38,13 +38,20 @@ export function InteractiveRenderer({ content, mode: _mode, sceneId }: Interacti
  */
 function patchHtmlForIframe(html: string): string {
   const iframeCss = `<style data-iframe-patch>
-  html, body {
+  html {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden !important;
+  }
+  body {
     width: 100%;
     height: 100%;
     margin: 0;
     padding: 0;
     overflow-x: hidden;
-    overflow-y: auto;
+    overflow-y: auto !important;
   }
   /* Fix min-h-screen: in iframes 100vh is the iframe height, which is correct,
      but ensure body actually fills it */

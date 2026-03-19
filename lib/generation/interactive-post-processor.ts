@@ -49,6 +49,10 @@ function convertLatexDelimiters(html: string): string {
   // Use non-greedy match and exclude newlines to avoid false positives
   processed = processed.replace(/\$([^$\n]+?)\$/g, '\\($1\\)');
 
+  // Normalize over-escaped LaTeX from model output (e.g. \\(x\\), \\[...\\], \\lambda).
+  // This keeps math renderable while leaving script blocks untouched.
+  processed = normalizeOverEscapedLatex(processed);
+
   // Restore script blocks using indexOf + substring (not .replace())
   // because script content may contain $ characters that .replace()
   // would interpret as special substitution patterns.
@@ -64,6 +68,26 @@ function convertLatexDelimiters(html: string): string {
   }
 
   return processed;
+}
+
+function normalizeOverEscapedLatex(content: string): string {
+  let normalized = content
+    // Normalize over-escaped delimiters first.
+    .replace(/\\\\\[/g, '\\[')
+    .replace(/\\\\\]/g, '\\]')
+    .replace(/\\\\\(/g, '\\(')
+    .replace(/\\\\\)/g, '\\)');
+
+  const normalizeMathBody = (body: string) =>
+    // Collapse doubled escapes for LaTeX commands inside math blocks.
+    // Example: \\lambda -> \lambda, \\text{...} -> \text{...}
+    body.replace(/\\\\(?=[a-zA-Z{}])/g, '\\');
+
+  normalized = normalized
+    .replace(/\\\[((?:.|\n)*?)\\\]/g, (_match, body) => `\\[${normalizeMathBody(body)}\\]`)
+    .replace(/\\\(([\s\S]*?)\\\)/g, (_match, body) => `\\(${normalizeMathBody(body)}\\)`);
+
+  return normalized;
 }
 
 /**
